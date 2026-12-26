@@ -1,7 +1,19 @@
 package org.siloserver.silo.android.ui.screens.requests
 
+import org.siloserver.silo.common.filters.FilteredRequestsViewModel
 import org.siloserver.silo.common.i18n.text
 import androidx.annotation.PluralsRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import org.siloserver.silo.common.ui.marquee.rememberReduceMotion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -60,8 +72,42 @@ fun RequestsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val router = rememberRequestRouter(koinInject(), onLibraryItemClick, onRequestDetailClick)
+    val gallery: FilteredRequestsViewModel = koinViewModel()
+    val discoverScroll = rememberLazyListState()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val reduced = rememberReduceMotion()
+    AnimatedContent(
+        targetState = gallery.active,
+        transitionSpec = {
+            val sign = if (targetState != rtl) 1 else -1
+            val enter = if (reduced) 0 else 225
+            val exit = if (reduced) 0 else 140
+            (fadeIn(tween(enter)) + slideInHorizontally(tween(enter)) { sign * it / 18 })
+                .togetherWith(fadeOut(tween(exit)) + slideOutHorizontally(tween(exit)) { -sign * it / 24 })
+        },
+        label = "Request browsing",
+    ) { browsing ->
+        if (browsing) {
+            FilteredRequests(gallery, onMyRequestsClick) { router.openResult(it) }
+        } else {
+            DiscoverRequests(state, viewModel, gallery, router, discoverScroll, onBackClick, onMyRequestsClick, onDiscoverRowClick)
+        }
+    }
+}
 
+@Composable
+private fun DiscoverRequests(
+    state: RequestsUiState,
+    viewModel: RequestsViewModel,
+    gallery: FilteredRequestsViewModel,
+    router: RequestRouter,
+    scroll: androidx.compose.foundation.lazy.LazyListState,
+    onBackClick: () -> Unit,
+    onMyRequestsClick: () -> Unit,
+    onDiscoverRowClick: (String, String) -> Unit,
+) {
     RequestsLargeTitlePage(
+        listState = scroll,
         title = stringResource(CommonR.string.requests_title),
         onBackClick = onBackClick,
         isRefreshing = state.isRefreshing,
@@ -73,6 +119,9 @@ fun RequestsScreen(
                 onQueryChange = viewModel::onQueryChanged,
                 onSearch = viewModel::submitSearch,
             )
+        }
+        if (state.isShowingDiscover) {
+            item(key = "browse") { DiscoveryTabs(null, gallery::select, gallery::leave) }
         }
         when {
             !state.isShowingDiscover -> searchResults(state, router::openResult)

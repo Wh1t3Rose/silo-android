@@ -5,6 +5,8 @@ import org.siloserver.silo.model.request.MediaRequest
 import org.siloserver.silo.model.request.RequestFollowEvent
 import org.siloserver.silo.model.request.RequestMediaDetail
 import org.siloserver.silo.model.request.RequestMediaPage
+import org.siloserver.silo.model.request.DiscoveryChoices
+import org.siloserver.silo.model.request.DiscoveryQuery
 import org.siloserver.silo.model.request.RequestMediaResult
 import org.siloserver.silo.model.request.RequestState
 import org.siloserver.silo.model.request.RequestsDiscoverResponse
@@ -96,6 +98,12 @@ class RequestsRepository(
     suspend fun status(): ApiResult<RequestsFeatureStatus> = api.status()
 
     suspend fun discover(): ApiResult<RequestsDiscoverResponse> = watched { api.discover() }
+
+    suspend fun filtered(query: DiscoveryQuery, page: Int): ApiResult<RequestMediaPage> =
+        watched { api.filtered(query, page) }
+
+    suspend fun choices(kind: String, region: String, studio: String? = null, networks: Boolean = false): ApiResult<DiscoveryChoices> =
+        watched { api.choices(kind, region, studio, networks) }
 
     suspend fun discoverRow(rowKey: String, page: Int = 1): ApiResult<RequestDiscoverySection> =
         watched { api.discoverRow(rowKey, page) }

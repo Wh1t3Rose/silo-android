@@ -4,6 +4,8 @@ import org.siloserver.silo.model.request.CreateMediaRequest
 import org.siloserver.silo.model.request.MediaRequest
 import org.siloserver.silo.model.request.RequestMediaDetail
 import org.siloserver.silo.model.request.RequestMediaPage
+import org.siloserver.silo.model.request.DiscoveryChoices
+import org.siloserver.silo.model.request.DiscoveryQuery
 import org.siloserver.silo.model.request.RequestState
 import org.siloserver.silo.model.request.RequestsDiscoverResponse
 import org.siloserver.silo.model.request.RequestsFeatureStatus
@@ -36,6 +38,12 @@ interface RequestsApi {
     suspend fun status(): ApiResult<RequestsFeatureStatus>
 
     suspend fun discover(): ApiResult<RequestsDiscoverResponse>
+
+    suspend fun filtered(query: DiscoveryQuery, page: Int): ApiResult<RequestMediaPage> =
+        ApiResult.Error(404, "unsupported", "Filtered discovery unavailable")
+
+    suspend fun choices(kind: String, region: String, studio: String? = null, networks: Boolean = false): ApiResult<DiscoveryChoices> =
+        ApiResult.Error(404, "unsupported", "Discovery options unavailable")
 
     /** One page of a row of the server's Discover layout, for its See all page. */
     suspend fun discoverRow(rowKey: String, page: Int = 1): ApiResult<RequestDiscoverySection>
@@ -97,6 +105,22 @@ class DefaultRequestsApi(
     override suspend fun discover(): ApiResult<RequestsDiscoverResponse> = safeApiV2Call(gate) {
         client.get("/api/v2/requests/discover")
     }
+
+    override suspend fun filtered(query: DiscoveryQuery, page: Int): ApiResult<RequestMediaPage> = safeApiV2Call(gate) {
+        client.get("/api/v2/requests/discover/filter") {
+            query.parameters(page).forEach { (key, value) -> parameter(key, value) }
+        }
+    }
+
+    override suspend fun choices(kind: String, region: String, studio: String?, networks: Boolean): ApiResult<DiscoveryChoices> =
+        safeApiV2Call(gate) {
+            if (networks) client.get("/api/v2/requests/discover/networks")
+            else client.get("/api/v2/requests/discover/options") {
+                parameter("media_type", kind)
+                parameter("region", region)
+                parameter("studio", studio)
+            }
+        }
 
     override suspend fun discoverRow(rowKey: String, page: Int): ApiResult<RequestDiscoverySection> = safeApiV2Call(gate) {
         client.get("/api/v2/requests/discover/rows/${rowKey.encodeURLPathPart()}") {
