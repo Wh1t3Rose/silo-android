@@ -141,6 +141,7 @@ fun TvRequestsPage(
     /** For Cancel and Remove on the user's own cards; the hub's list shows the rows. */
     mine: MyRequestsViewModel = koinViewModel(key = "tv-requests-mine") { parametersOf(false) },
     repository: RequestsRepository = koinInject(),
+    gallery: org.siloserver.silo.common.filters.FilteredRequestsViewModel = koinViewModel(),
 ) {
     val hubState by hub.uiState.collectAsState()
     val mineState by mine.uiState.collectAsState()
@@ -248,7 +249,11 @@ fun TvRequestsPage(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        if (rows.isEmpty()) {
+        if (gallery.active) {
+            TvFilteredRequests(gallery, focusRequest, onInitialContentFocus, onFocusHandoffFailed) {
+                router.openResult(it)
+            }
+        } else if (rows.isEmpty()) {
             TvRequestsPlaceholder(
                 hasLoaded = hasLoaded,
                 error = hubState.error?.text(),
@@ -270,6 +275,10 @@ fun TvRequestsPage(
                 onInitialContentFocus = onInitialContentFocus,
                 onFocusHandoffFailed = onFocusHandoffFailed,
             )
+        }
+        if (!gallery.active) {
+            RequestTabs(gallery, Modifier.padding(start = TvSkyline.safeAreaX,
+                top = TvSkyline.barTopInset + TvSkyline.barHeight + 8.dp))
         }
         if (actionMessage != null) {
             Text(
@@ -458,7 +467,7 @@ private fun TvRequestsFeed(
             TvFocusMarquee(
                 content = preview?.content,
                 startPadding = TvSkyline.safeAreaX,
-                topPadding = TvSkyline.barTopInset + TvSkyline.barHeight,
+                topPadding = TvSkyline.barTopInset + TvSkyline.barHeight + 46.dp,
                 bottomPadding = bandHeight + TvSkylineMarqueeBottomGap,
                 modifier = Modifier.fillMaxSize(),
                 footer = { content ->

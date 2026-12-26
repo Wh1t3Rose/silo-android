@@ -158,7 +158,7 @@ private fun RequestPosterCard(
     Column(
         modifier = modifier
             .width(width)
-            .clickable(onClick = onClick)
+            .posterPress(onClick)
             .semantics(mergeDescendants = true) { contentDescription = label },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -529,6 +529,7 @@ internal fun <T> LazyListScope.requestGroupedSection(
     item(key = "$key:header", contentType = "group-header") {
         Row(
             modifier = Modifier
+                .animateItem()
                 .fillMaxWidth()
                 .padding(top = RequestGroupGap)
                 .padding(horizontal = 32.dp, vertical = 8.dp),
@@ -547,6 +548,7 @@ internal fun <T> LazyListScope.requestGroupedSection(
         )
         Box(
             modifier = Modifier
+                .animateItem()
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .clip(shape)

@@ -101,7 +101,7 @@ fun RequestDiscoverRowScreen(
                 items(gridRows.size, key = { "row-$it" }, contentType = { "grid-row" }) { index ->
                     Row(
                         // The page spaces items for the grid; the first row keeps the title's gap.
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = if (index == 0) 8.dp else 0.dp),
+                        modifier = Modifier.animateItem().padding(start = 16.dp, end = 16.dp, top = if (index == 0) 8.dp else 0.dp),
                         horizontalArrangement = Arrangement.spacedBy(MediaGridDefaults.PosterGridHorizontalSpacing),
                     ) {
                         gridRows[index].forEach { result ->
